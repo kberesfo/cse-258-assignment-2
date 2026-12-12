@@ -92,16 +92,20 @@ def score_trained(cfg: Config, split: Split, tasks: tuple[str, ...] = TASKS) -> 
 
 def write_metrics(cfg: Config, split: Split, results: Summaries) -> Path:
     """Add `split`'s results to metrics.json, keeping the other split's if from the same run
-    settings (sample and seed); otherwise start fresh."""
+    settings (sample and seed); otherwise start fresh. A hand-written `headline` block (read
+    by the portfolio site) is always kept."""
     path = results_path(cfg, "metrics.json")
     run = {"sample": cfg.sample.tag, "seed": cfg.seed}
     data = json.loads(path.read_text()) if path.is_file() else {}
+    headline = data.get("headline")
     if {k: data.get(k) for k in run} != run:
         data = dict(run)
     for task, models in results.items():
         data.setdefault(task, {})[split] = {
             name: {m: asdict(v) for m, v in s.items()} for name, s in models.items()
         }
+    if headline is not None:
+        data["headline"] = headline
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2) + "\n")
     return path
