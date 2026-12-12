@@ -148,5 +148,25 @@
         }
       }
     }
-  }
+  },
+  "headline": [
+    {
+      "label": "Hit@10 (task A)",
+      "value": 0.658,
+      "baseline": 0.498,
+      "ci": [
+        0.155,
+        0.165
+      ]
+    },
+    {
+      "label": "MSE, log playtime (task B)",
+      "value": 4.68,
+      "baseline": 5.062,
+      "ci": [
+        -0.394,
+        -0.368
+      ]
+    }
+  ]
 }

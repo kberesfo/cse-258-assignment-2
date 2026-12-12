@@ -227,5 +227,10 @@ __marimo__/
 
 # Dev-sample (10%) results: only the full-data results/ are committed
 results/*.users_*.json
-results/*.users_*.csv
-results/summaries/*.users_*.csv
+results/tables/*.users_*.csv
+results/figures/*.users_*.png
+# ...except the ablation figure, which the workbook shows on purpose
+!results/figures/bpr_positives_ablation.users_0.1.png
+
+# Personal link: kept local, never committed
+submit/video_url.txt

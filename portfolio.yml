@@ -1,0 +1,12 @@
+title: Steam game recommendation
+summary: BPR ranking and latent-factor playtime models on Steam libraries, with bootstrap-tested gains over kNN and bias baselines.
+type: graduate
+tags: [python, recommender-systems, pandas, scikit-surprise]
+docs:
+  - docs/plan.md
+  - docs/formulas.md
+notebooks:
+  - notebooks/workbook.ipynb
+code:
+  - src/assignment_2/modules/models/ranking/bpr.py
+  - src/assignment_2/modules/core/evaluate.py

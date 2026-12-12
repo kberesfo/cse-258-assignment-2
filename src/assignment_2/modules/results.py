@@ -2,9 +2,9 @@
 
 `assignment-2 eval` writes, for each task and split:
     results/metrics.json      each model's metrics, with 95% bootstrap intervals
-    results/comparisons.csv   final model − each baseline, paired bootstrap intervals
-    results/summaries/        prediction aggregates for plots (modules/summaries.py)
-`assignment-2 figures` writes the data summaries (results/summaries/) and draws
+    results/tables/comparisons.csv   final model − each baseline, paired bootstrap intervals
+    results/tables/        prediction aggregates for plots (modules/summaries.py)
+`assignment-2 figures` writes the data summaries (results/tables/) and draws
 results/figures/<task>_results.png from metrics.json.
 
 Everything in results/ is committed, so teammates can build tables, plots and slides from
@@ -92,16 +92,20 @@ def score_trained(cfg: Config, split: Split, tasks: tuple[str, ...] = TASKS) -> 
 
 def write_metrics(cfg: Config, split: Split, results: Summaries) -> Path:
     """Add `split`'s results to metrics.json, keeping the other split's if from the same run
-    settings (sample and seed); otherwise start fresh."""
+    settings (sample and seed); otherwise start fresh. A hand-written `headline` block (read
+    by the portfolio site) is always kept."""
     path = results_path(cfg, "metrics.json")
     run = {"sample": cfg.sample.tag, "seed": cfg.seed}
     data = json.loads(path.read_text()) if path.is_file() else {}
+    headline = data.get("headline")
     if {k: data.get(k) for k in run} != run:
         data = dict(run)
     for task, models in results.items():
         data.setdefault(task, {})[split] = {
             name: {m: asdict(v) for m, v in s.items()} for name, s in models.items()
         }
+    if headline is not None:
+        data["headline"] = headline
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2) + "\n")
     return path
@@ -145,7 +149,7 @@ def write_comparisons(cfg: Config, split: Split, tasks: tuple[str, ...] = TASKS)
                     "difference": d.value, "ci_low": d.ci_low, "ci_high": d.ci_high,
                     "real": d.ci_low > 0 or d.ci_high < 0,
                 })  # fmt: skip
-    path = results_path(cfg, "comparisons.csv")
+    path = results_path(cfg, "tables/comparisons.csv")
     new = pd.DataFrame(rows)
     if path.is_file():
         old = pd.read_csv(path)
@@ -153,6 +157,7 @@ def write_comparisons(cfg: Config, split: Split, tasks: tuple[str, ...] = TASKS)
             (old["split"] == split) & old["task"].isin(tasks)
         )
         new = pd.concat([old[~stale], new], ignore_index=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     new.to_csv(path, index=False)
     return path
 

@@ -7,12 +7,15 @@
 #   make figures    plots for the notebook and slides  -> results/figures/
 #   make results    prep + train + eval + figures (each step reruns only if inputs changed)
 #   make final      also score the test split; run this once models are frozen
-#   make diff       metrics now vs the latest snapshot in results_history/
+#   make diff       metrics now vs the latest snapshot in artifacts/history/
 #   make sync       pair/sync notebooks with jupytext
+#   make reports    run each notebook on a fresh kernel -> results/reports/<name>.html + index.html
 #   make workbook   execute notebooks/workbook.ipynb   -> submit/workbook.html
 #   make check      verify the submission files the way the autograder does
 #   make submit     workbook + check (results/ is already final: no retraining)
 #   make lint / fmt / test
+#   make clean      delete artifacts/ (keeps history/) and generated HTML
+#   make clean-all  also delete the committed results and snapshots
 
 RUN      ?= uv run
 CLI      ?= $(RUN) assignment-2
@@ -21,13 +24,18 @@ NB       := notebooks/workbook.ipynb
 DATA     := data
 ART      := artifacts
 RES      := results
-HIST     := $(RES)_history
+HIST     := $(ART)/history
 SUB      := submit
 STAMP    := $(ART)/.stamps
 SRC      := $(shell find src -name '*.py' 2>/dev/null) pyproject.toml uv.lock $(wildcard config.toml)
 
-.PHONY: setup data prep train eval figures results final snapshot diff sync workbook check submit \
-        lint fmt test clean clean-all
+# Notebooks that get an HTML report. The exploration notebooks expect the 10% sample;
+# list only the ones you want, e.g. REPORT_NBS := notebooks/workbook.ipynb notebooks/eda.ipynb
+REPORT_NBS ?= $(wildcard notebooks/*.ipynb)
+REPORTS    := $(patsubst notebooks/%.ipynb,$(RES)/reports/%.html,$(REPORT_NBS))
+
+.PHONY: setup data prep train eval figures results final snapshot diff sync reports workbook \
+        check submit lint fmt test clean clean-all
 
 setup: data prep
 
@@ -66,7 +74,7 @@ final: results
 	$(CLI) eval --split test
 	$(CLI) figures
 
-# Copy current metrics to results_history/<timestamp>/ before eval overwrites them.
+# Copy current metrics to artifacts/history/<timestamp>/ before eval overwrites them.
 snapshot:
 	@if [ -f $(RES)/metrics.json ]; then \
 		d=$(HIST)/$$(date +%Y%m%d-%H%M%S); mkdir -p $$d; \
@@ -80,9 +88,26 @@ diff:
 	echo "vs $$last"; \
 	git --no-pager diff --no-index --word-diff=color $${last}metrics.json $(RES)/metrics.json || true
 
-# ── notebook ────────────────────────────────────────────────────────────────
+# ── notebooks ───────────────────────────────────────────────────────────────
 sync:
 	$(RUN) jupytext --sync notebooks/*.ipynb
+
+# Each report: mark the notebook keep_output (so nbstripout leaves its outputs in the
+# committed .ipynb), run it on a fresh kernel in place, then export it to HTML.
+reports: $(REPORTS) $(RES)/reports/index.html
+
+$(RES)/reports/%.html: notebooks/%.ipynb $(SRC)
+	@mkdir -p $(@D)
+	$(RUN) python -c "import json,sys; p=sys.argv[1]; nb=json.load(open(p)); \
+	  nb['metadata']['keep_output']=True; json.dump(nb,open(p,'w'),indent=1); open(p,'a').write('\n')" $<
+	$(RUN) jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 $<
+	$(RUN) jupyter nbconvert --to html $< --output-dir $(@D) --output $(notdir $(basename $@))
+
+$(RES)/reports/index.html: $(REPORTS)
+	@mkdir -p $(@D)
+	@{ echo '<!doctype html><meta charset="utf-8"><title>Reports</title><h1>Reports</h1><ul>'; \
+	  for r in $(notdir $(REPORTS)); do echo "<li><a href=\"$$r\">$${r%.html}</a></li>"; done; \
+	  echo '</ul>'; } > $@
 
 # Run with the project's env so imports from src/ resolve; outputs are saved
 # into the html so graders don't need to execute anything. The workbook reads only the
@@ -117,9 +142,11 @@ test:
 	$(RUN) pytest -q
 
 # ── cleanup ─────────────────────────────────────────────────────────────────
-# clean keeps results/ and submit/video_url.txt; clean-all wipes generated results too.
+# clean keeps results/, artifacts/history/ and submit/video_url.txt;
+# clean-all also wipes the generated results and the snapshots.
 clean:
-	rm -rf $(ART) $(SUB)/workbook.html
+	@[ ! -d $(ART) ] || find $(ART) -mindepth 1 -maxdepth 1 ! -name history -exec rm -rf {} +
+	rm -rf $(SUB)/workbook.html $(RES)/reports
 
 clean-all: clean
-	rm -rf $(RES)/metrics.json $(RES)/comparisons.csv $(RES)/summaries $(RES)/figures $(HIST)
+	rm -rf $(RES)/metrics.json $(RES)/tables $(RES)/figures $(HIST)
