@@ -151,7 +151,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p = add("eval", cmd_eval, "score each task's trained models -> results/metrics.json")
     p.add_argument("--split", default="valid", choices=["valid", "test"])
-    add("figures", cmd_figures, "data summaries + results figures -> results/summaries, figures")
+    add("figures", cmd_figures, "data summaries + results figures -> results/tables, figures")
     add("models", cmd_models, "list registered models")
     return parser
 

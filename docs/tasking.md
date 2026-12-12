@@ -53,8 +53,8 @@ results in Section 4), [`docs/formulas.md`](formulas.md) (metrics).
 ## How to work on it
 
 - **No full data needed.** Everything to plot is committed in `results/`:
-  `metrics.json`, `comparisons.csv`, `summaries/*.csv`, `figures/*.png` (README → "Results").
-  From a notebook: `pd.read_csv("../results/summaries/per_game.csv")`.
+  `metrics.json`, `comparisons.csv`, `tables/*.csv`, `figures/*.png` (README → "Results").
+  From a notebook: `pd.read_csv("../results/tables/popularity_bins.csv")`.
 - **Use the default container**, not the GPU one (the GPU container runs on the full data).
 - **One branch per section** (`task/workbook-eda`, `task/workbook-related`, ...), and edit
   only your section of `workbook.ipynb`, so merges don't conflict. Keep cells short.

@@ -312,7 +312,7 @@ regularization 0.15 (`reg_pu`, `reg_qi`), 20 epochs, learning rate 0.005.
 The final models and the strongest baseline of each task, retrained with the settings
 chosen above on all 70,912 users (10,978 games, 5.1M owned pairs; ~60k evaluation users
 per task) and scored once on test (`make results`, `make final`). Everything below is in
-`results/` (`metrics.json`, `comparisons.csv`, `summaries/`).
+`results/` (`metrics.json`, `tables/`).
 
 | Task A | split | Hit@10 | NDCG@10 | MRR |
 |---|---|---|---|---|
@@ -388,7 +388,7 @@ per task) and scored once on test (`make results`, `make final`). Everything bel
    settings tuned on the 10% sample, test scored once; §4 "Final results". Re-tuning on the
    full data was dropped for time and is reported as a limitation).
 9. ~~Placement alongside Hit@10 / NDCG@10~~ (done: Hit@5, median rank and top-1 rate in
-   workbook §4.3, from `results/summaries/play_test_ranks.csv`).
+   workbook §4.3, from `results/tables/play_test_ranks.csv`).
 10. Workbook and the ~20-minute video: in progress (owners in `docs/tasking.md`).
 
 ## References
