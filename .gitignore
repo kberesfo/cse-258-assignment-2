@@ -229,3 +229,4 @@ __marimo__/
 results/*.users_*.json
 results/*.users_*.csv
 results/summaries/*.users_*.csvsubmit/video_url.txt
+submit/video_url.txt
