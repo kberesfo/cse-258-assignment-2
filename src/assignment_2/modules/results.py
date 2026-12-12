@@ -145,7 +145,7 @@ def write_comparisons(cfg: Config, split: Split, tasks: tuple[str, ...] = TASKS)
                     "difference": d.value, "ci_low": d.ci_low, "ci_high": d.ci_high,
                     "real": d.ci_low > 0 or d.ci_high < 0,
                 })  # fmt: skip
-    path = results_path(cfg, "comparisons.csv")
+    path = results_path(cfg, "tables/comparisons.csv")
     new = pd.DataFrame(rows)
     if path.is_file():
         old = pd.read_csv(path)
@@ -153,6 +153,7 @@ def write_comparisons(cfg: Config, split: Split, tasks: tuple[str, ...] = TASKS)
             (old["split"] == split) & old["task"].isin(tasks)
         )
         new = pd.concat([old[~stale], new], ignore_index=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     new.to_csv(path, index=False)
     return path
 

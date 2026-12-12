@@ -51,3 +51,10 @@ candidates.test.negatives_per_user,99.0
 items.rows,32132.0
 bundles.bundles,615.0
 bundles.rows,3525.0
+eda.median_library_games,40.0
+eda.median_share_never_played,0.2803030303030303
+eda.never_played_pairs,0.3627208984857331
+eda.games_with_metadata,0.8373109856075788
+eda.games_in_bundle,0.12698123519766807
+eda.spearman_owners_play_rate,0.09081067449936352
+eda.spearman_owners_played_median_log_minutes,0.0002490653896015742

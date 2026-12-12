@@ -1,5 +1,5 @@
 """Small CSV summaries of the data and of the final models' predictions, for plots and
-tables in the workbook and slides (results/summaries/).
+tables in the workbook and slides (results/tables/).
 
 Everything here is an aggregate (counts, per-game rows, bucket tables), small enough to
 commit, so notebooks can plot the full-data results without loading the full data.
@@ -19,25 +19,68 @@ from assignment_2.modules.data import load_prepped, read_meta
 # log(1 + minutes) buckets for task B's error analysis
 BUCKETS = [-np.inf, 0, 60, 600, 6000, np.inf]
 BUCKET_LABELS = ["never (0)", "≤ 1 h", "1–10 h", "10–100 h", "100 h+"]
+MIN_OWNERS = 5
 
 
-def summary_path(cfg: Config, name: str) -> Path:
-    """results/summaries/<name>.csv; dev samples get the tag in the name."""
+def summary_path(cfg: Config, name: str, *, committed: bool = True) -> Path:
+    """results/tables/<name>.csv, or artifacts/tables/ for row-level tables."""
     tag = "" if cfg.sample.tag == "full" else f".{cfg.sample.tag}"
-    folder = cfg.paths.results_dir / "summaries"
+    folder = (cfg.paths.results_dir if committed else cfg.paths.art_dir) / "tables"
     folder.mkdir(parents=True, exist_ok=True)
     return folder / f"{name}{tag}.csv"
 
 
-def _write(cfg: Config, name: str, df: pd.DataFrame) -> Path:
-    path = summary_path(cfg, name)
+def _write(cfg: Config, name: str, df: pd.DataFrame, *, committed: bool = True) -> Path:
+    path = summary_path(cfg, name, committed=committed)
     df.to_csv(path, index=False)
     return path
 
 
-def read_summary(cfg: Config, name: str) -> pd.DataFrame:
-    """Read results/summaries/<name>.csv for the configured sample."""
-    return pd.read_csv(summary_path(cfg, name))
+def read_summary(cfg: Config, name: str, *, committed: bool = True) -> pd.DataFrame:
+    return pd.read_csv(summary_path(cfg, name, committed=committed))
+
+
+def log_hist(values: pd.Series, lo: float = 1, bins: int = 40) -> pd.DataFrame:
+    edges = np.geomspace(lo, values.max(), bins + 1)
+    counts, _ = np.histogram(values, bins=edges)
+    return pd.DataFrame({"lo": edges[:-1], "hi": edges[1:], "count": counts})
+
+
+def popularity_bins(per_game: pd.DataFrame) -> pd.DataFrame:
+    g = per_game[per_game.owners >= MIN_OWNERS]
+    bins = pd.cut(g.owners, np.geomspace(MIN_OWNERS, g.owners.max(), 15), include_lowest=True)
+    out = []
+    for col in ("play_rate", "played_median_log_minutes"):
+        b = g.groupby(bins, observed=True).agg(
+            owners=("owners", "median"),
+            games=("owners", "size"),
+            mid=(col, "median"),
+            lo=(col, lambda s: s.quantile(0.25)),
+            hi=(col, lambda s: s.quantile(0.75)),
+        )
+        out.append(b.reset_index(drop=True).assign(metric=col))
+    return pd.concat(out, ignore_index=True)
+
+
+def eda_tables(per_game: pd.DataFrame, per_user: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    g = per_game[per_game.owners >= MIN_OWNERS]
+    stats = {
+        "eda.median_library_games": per_user.games.median(),
+        "eda.median_share_never_played": per_user.share_never_played.median(),
+        "eda.never_played_pairs": 1 - per_game.players.sum() / per_game.owners.sum(),
+        "eda.games_with_metadata": per_game.has_metadata.mean(),
+        "eda.games_in_bundle": per_game.in_bundle.mean(),
+        "eda.spearman_owners_play_rate": g.owners.corr(g.play_rate, method="spearman"),
+        "eda.spearman_owners_played_median_log_minutes": g.owners.corr(
+            g.played_median_log_minutes, method="spearman"
+        ),
+    }
+    return {
+        "library_size_hist": log_hist(per_user.games),
+        "owners_per_game_hist": log_hist(per_game.owners),
+        "popularity_bins": popularity_bins(per_game),
+        "eda_stats": pd.DataFrame({"stat": list(stats), "value": list(stats.values())}),
+    }
 
 
 # ── data (EDA) ──────────────────────────────────────────────────────────────
@@ -96,9 +139,13 @@ def data_summaries(cfg: Config) -> list[Path]:
     dataset = pd.json_normalize(stats, sep=".").T.reset_index()
     dataset.columns = ["stat", "value"]
 
+    per_game = per_game.reset_index()
+    eda = eda_tables(per_game, per_user)
+    dataset = pd.concat([dataset, eda.pop("eda_stats")], ignore_index=True)
     return [
-        _write(cfg, "per_game", per_game.reset_index()),
-        _write(cfg, "per_user", per_user),
+        _write(cfg, "per_game", per_game, committed=False),
+        _write(cfg, "per_user", per_user, committed=False),
+        *(_write(cfg, name, df) for name, df in eda.items()),
         _write(cfg, "playtime_played_hist", playtime_hist),
         _write(cfg, "reviews_per_year", reviews_per_year),
         _write(cfg, "dataset_stats", dataset),
