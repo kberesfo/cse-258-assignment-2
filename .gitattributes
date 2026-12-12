@@ -1,2 +1,4 @@
+# Strip notebook outputs on commit, except notebooks with "keep_output": true
+# (make reports sets it on every notebook it builds).
 *.ipynb filter=nbstripout
 *.ipynb diff=ipynb
