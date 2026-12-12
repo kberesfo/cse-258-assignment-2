@@ -1,0 +1,7 @@
+title: Steam game recommendation
+summary: BPR and latent-factor models ranking and predicting playtime on Steam libraries.
+type: graduate
+tags: [python, recommender-systems, pandas]
+docs: [docs/plan.md, docs/formulas.md]
+notebooks: [notebooks/workbook.ipynb]
+code: [src/assignment_2/modules/models/ranking/bpr.py]
