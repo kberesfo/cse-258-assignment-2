@@ -1,7 +1,8 @@
 title: Steam game recommendation
 summary: BPR ranking and latent-factor playtime models on Steam libraries, with bootstrap-tested gains over kNN and bias baselines.
 type: graduate
-tags: [python, recommender-systems, pandas, scikit-surprise]
+course: "CSE 258: Recommender Systems and Web Mining"
+tags: [python, recommender-systems, scikit-learn, pandas, scikit-surprise]
 docs:
   - docs/plan.md
   - docs/formulas.md
